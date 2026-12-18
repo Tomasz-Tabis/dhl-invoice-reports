@@ -116,7 +116,7 @@ class DhlInvoiceParserService
         $skippedIgnoredBlock = false;
 
         foreach ($matches as $match) {
-            $company = trim(preg_replace('/\s+/u', ' ', $match['company']));
+            $company = trim(preg_replace('/\s+/u', ' ', $match['company'] ?? ''));
             $driver = trim(preg_replace('/\s+/u', ' ', $match['driver']));
             $rawType = preg_replace('/\s+/u', ' ', trim($match['raw_type']));
             $name = $this->normalizeDriverName($driver);
@@ -208,6 +208,7 @@ class DhlInvoiceParserService
         $patterns = [
             'A' => '/Specificatie ritten gereden door\s+(?<company>.+?)\s+-\s+(?<driver>.+?)\s+\((?<employee_number>\d+)\)\s+op\s+(?<raw_type>'.$rawTypePattern.')(?<body>.*?)(?=Specificatie ritten gereden door\s+.+?\s+-|Appendix: Ritgegevens|\z)/su',
             'B' => '/Specificatie\s+(?<raw_type>'.$rawTypePattern.')\s+door\s+(?<company>.+?)\s+-\s+(?<driver>.+?)\s+\((?<employee_number>\d+)\)(?<body>.*?)(?=Specificatie\s+(?:'.$rawTypePattern.')\s+door\s+.+?\s+-|Appendix: Ritgegevens|\z)/su',
+            'C' => '/Specificatie\s+(?<raw_type>'.$rawTypePattern.')\s+door\s+(?<driver>.+?)\s+\((?<employee_number>\d+)\)(?<body>.*?)(?=Specificatie\s+(?:'.$rawTypePattern.')\s+door\s+|Appendix: Ritgegevens|\z)/su',
         ];
 
         foreach ($patterns as $format => $pattern) {

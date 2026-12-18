@@ -227,6 +227,74 @@ class DhlInvoiceParserServiceTest extends TestCase
             ->once();
     }
 
+    public function test_it_parses_header_without_company_or_comma_name(): void
+    {
+        Log::spy();
+
+        $service = app(DhlInvoiceParserService::class);
+        $reflection = new \ReflectionClass($service);
+        $method = $reflection->getMethod('parseDrivers');
+        $method->setAccessible(true);
+
+        $drivers = $method->invoke($service, implode("\n", [
+            'Specificatie BREPAK door Adham Jabbour (827392)',
+            'Datum postwijk stops plan/succes',
+            '07-12-2026 4826 12 / 12',
+            'Specificatie BREZON door Wilco Maas (827388)',
+            'Datum uren p/u (EUR) zondag uren zon/feest p/u (EUR) bedrag (EUR)',
+            '13-12-2026 03:10 35,16 03:10 15,24 159,60',
+            'Appendix: Ritgegevens',
+        ]));
+
+        $this->assertCount(2, $drivers);
+        $this->assertSame([
+            'company' => '',
+            'name' => 'Adham Jabbour',
+            'employee_number' => '827392',
+            'raw_type' => 'BREPAK',
+            'type' => 'STOPS',
+        ], [
+            'company' => $drivers[0]['company'],
+            'name' => $drivers[0]['name'],
+            'employee_number' => $drivers[0]['employee_number'],
+            'raw_type' => $drivers[0]['raw_type'],
+            'type' => $drivers[0]['type'],
+        ]);
+        $this->assertSame([
+            'date' => '07-12-2026',
+            'ma_vr' => 12,
+            'za' => 0,
+            'zo' => 0,
+        ], $drivers[0]['rows'][0]);
+        $this->assertSame([
+            'company' => '',
+            'name' => 'Wilco Maas',
+            'employee_number' => '827388',
+            'raw_type' => 'BREZON',
+            'type' => 'HOURS',
+        ], [
+            'company' => $drivers[1]['company'],
+            'name' => $drivers[1]['name'],
+            'employee_number' => $drivers[1]['employee_number'],
+            'raw_type' => $drivers[1]['raw_type'],
+            'type' => $drivers[1]['type'],
+        ]);
+        $this->assertSame('03:10', $drivers[1]['rows'][0]['zo']);
+        $this->assertSame('00:00', $drivers[1]['rows'][0]['ma_vr']);
+        $this->assertSame('00:00', $drivers[1]['rows'][0]['za']);
+        $this->assertSame([
+            'ma_vr' => '00:00',
+            'za' => '00:00',
+            'zo' => '03:10',
+        ], $drivers[1]['totals']);
+
+        Log::shouldHaveReceived('debug')
+            ->with('Detected DHL header format', [
+                'format' => 'C',
+            ])
+            ->once();
+    }
+
     public function test_new_dhl_header_format_keeps_supported_types_and_company_names(): void
     {
         $service = app(DhlInvoiceParserService::class);
