@@ -295,6 +295,34 @@ class DhlInvoiceParserServiceTest extends TestCase
             ->once();
     }
 
+    public function test_it_keeps_next_driver_name_when_header_has_two_employee_numbers(): void
+    {
+        $service = app(DhlInvoiceParserService::class);
+        $reflection = new \ReflectionClass($service);
+        $method = $reflection->getMethod('parseDrivers');
+        $method->setAccessible(true);
+
+        $drivers = $method->invoke($service, implode("\n", [
+            'Specificatie BREPAK door Aadil Shah (882465, 822154)',
+            'Datum postwijk stops plan/succes',
+            '07-12-2026 4841 151 / 143',
+            'Specificatie BREPAK door Abdallah Nuur (829123)',
+            'Datum postwijk stops plan/succes',
+            '07-12-2026 4817 70 / 70',
+            'Appendix: Ritgegevens',
+        ]));
+
+        $this->assertCount(2, $drivers);
+        $this->assertSame('Aadil Shah', $drivers[0]['name']);
+        $this->assertSame('882465, 822154', $drivers[0]['employee_number']);
+        $this->assertSame(143, $drivers[0]['totals']['total']);
+        $this->assertSame('Abdallah Nuur', $drivers[1]['name']);
+        $this->assertSame('829123', $drivers[1]['employee_number']);
+        $this->assertSame(70, $drivers[1]['totals']['total']);
+        $this->assertStringNotContainsString('Specificatie', $drivers[0]['name']);
+        $this->assertStringNotContainsString('Datum', $drivers[0]['name']);
+    }
+
     public function test_new_dhl_header_format_keeps_supported_types_and_company_names(): void
     {
         $service = app(DhlInvoiceParserService::class);

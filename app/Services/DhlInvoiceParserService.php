@@ -120,7 +120,7 @@ class DhlInvoiceParserService
             $driver = trim(preg_replace('/\s+/u', ' ', $match['driver']));
             $rawType = preg_replace('/\s+/u', ' ', trim($match['raw_type']));
             $name = $this->normalizeDriverName($driver);
-            $employeeNumber = $match['employee_number'];
+            $employeeNumber = preg_replace('/\s*,\s*/', ', ', trim($match['employee_number']));
 
             Log::debug('DHL specification block detected', [
                 'company' => $company,
@@ -206,9 +206,9 @@ class DhlInvoiceParserService
         $rawTypePattern = '[A-Z]{3}(?:PAK(?:\s*\(Specialized\))?|ZON)|[^\r\n]*\bNCC\b[^\r\n]*';
 
         $patterns = [
-            'A' => '/Specificatie ritten gereden door\s+(?<company>.+?)\s+-\s+(?<driver>.+?)\s+\((?<employee_number>\d+)\)\s+op\s+(?<raw_type>'.$rawTypePattern.')(?<body>.*?)(?=Specificatie ritten gereden door\s+.+?\s+-|Appendix: Ritgegevens|\z)/su',
-            'B' => '/Specificatie\s+(?<raw_type>'.$rawTypePattern.')\s+door\s+(?<company>.+?)\s+-\s+(?<driver>.+?)\s+\((?<employee_number>\d+)\)(?<body>.*?)(?=Specificatie\s+(?:'.$rawTypePattern.')\s+door\s+.+?\s+-|Appendix: Ritgegevens|\z)/su',
-            'C' => '/Specificatie\s+(?<raw_type>'.$rawTypePattern.')\s+door\s+(?<driver>.+?)\s+\((?<employee_number>\d+)\)(?<body>.*?)(?=Specificatie\s+(?:'.$rawTypePattern.')\s+door\s+|Appendix: Ritgegevens|\z)/su',
+            'A' => '/Specificatie ritten gereden door\s+(?<company>.+?)\s+-\s+(?<driver>.+?)\s+\((?<employee_number>\d+(?:\s*,\s*\d+)*)\)\s+op\s+(?<raw_type>'.$rawTypePattern.')(?<body>.*?)(?=Specificatie ritten gereden door\s+.+?\s+-|Appendix: Ritgegevens|\z)/su',
+            'B' => '/Specificatie\s+(?<raw_type>'.$rawTypePattern.')\s+door\s+(?<company>.+?)\s+-\s+(?<driver>.+?)\s+\((?<employee_number>\d+(?:\s*,\s*\d+)*)\)(?<body>.*?)(?=Specificatie\s+(?:'.$rawTypePattern.')\s+door\s+.+?\s+-|Appendix: Ritgegevens|\z)/su',
+            'C' => '/Specificatie\s+(?<raw_type>'.$rawTypePattern.')\s+door\s+(?<driver>.+?)\s+\((?<employee_number>\d+(?:\s*,\s*\d+)*)\)(?<body>.*?)(?=Specificatie\s+(?:'.$rawTypePattern.')\s+door\s+|Appendix: Ritgegevens|\z)/su',
         ];
 
         foreach ($patterns as $format => $pattern) {
